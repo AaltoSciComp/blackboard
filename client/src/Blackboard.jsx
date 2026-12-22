@@ -2350,14 +2350,9 @@ function Blackboard(props) {
                     strokeScaleEnabled: false // Needed for cleaner resizing
                 });
                 konvaShape.current.setAttr('sentLength', 0);
-                // Start the wet-ink overlay for this stroke: from now on the
-                // visible line is drawn incrementally on the overlay canvas
-                // (snappy, no Konva redraw lag). The Konva shape still
-                // receives the same points and becomes the committed line on
-                // penUp; the overlay is cleared then. The Konva shape is
-                // hidden while wet ink is active — otherwise BOTH renderings
-                // are visible, and any tiny divergence shows as two lines.
-                if (stroke.enabled) {
+                // Wet ink is only used by the Line tool. Polylines fall through
+                // from the case above but must remain visible on the Konva layer.
+                if (mode === 'Line' && stroke.enabled) {
                     startWetInk(lineProperties.bezier ? Number(lineProperties.lineTension) : 0, lineProperties.bezier);
                     konvaShape.current.visible(false);
                     wetInk.current?.addPoint(points[0], points[1]);

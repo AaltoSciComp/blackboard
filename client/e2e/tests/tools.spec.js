@@ -110,6 +110,30 @@ test('draws a polyline and finishes it on the starting point', async ({ page }) 
         }
         await page.waitForTimeout(550);
 
+        // The polyline itself must be visible on the client, not just saved to
+        // the backend. The draw layer is the third canvas after background,
+        // main, and before the cursor layer. Sample away from the endpoint
+        // circles so they cannot make this check pass by themselves.
+        const drawLayer = page.locator('#mainstage canvas').nth(2);
+        await expect.poll(async () => drawLayer.evaluate((canvas, { a, b }) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const midX = ((a.x + b.x) / 2 - rect.left) * scaleX;
+            const midY = ((a.y + b.y) / 2 - rect.top) * scaleY;
+            const radius = 20;
+            const left = Math.max(0, Math.floor(midX - radius));
+            const top = Math.max(0, Math.floor(midY - radius));
+            const width = Math.min(canvas.width - left, radius * 2);
+            const height = Math.min(canvas.height - top, radius * 2);
+            const pixels = canvas.getContext('2d').getImageData(left, top, width, height).data;
+            let inked = 0;
+            for (let i = 3; i < pixels.length; i += 4) {
+                if (pixels[i] > 0) inked++;
+            }
+            return inked;
+        }, { a, b }), { message: 'polyline segment is not visible on the client draw layer' }).toBeGreaterThan(0);
+
         // Finish the polyline by hovering over the (snappable) starting point
         // circle — the hover sets openPolyLine.snapped — and clicking inside it.
         const finalUpdate = page.waitForResponse(response =>

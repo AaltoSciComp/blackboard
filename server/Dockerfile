@@ -1,5 +1,5 @@
 # Pin the Alpine flavor so builds don't silently switch OS versions (and their CVE sets)
-FROM node:22-alpine3.24 AS base
+FROM node:24-alpine3.21 AS base
 # Define build-time arguments
 ARG TZ
 # Set environment variables
